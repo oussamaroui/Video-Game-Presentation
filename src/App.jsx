@@ -22,6 +22,10 @@ const QUESTIONS = [
       pros: ['Tight, iconic platforming controls', 'Endlessly memorable soundtrack', 'Perfectly tuned difficulty curve'],
       cons: ['Limited save options in the original', 'Story is razor-thin', 'Shows its age visually'],
     },
+    impact: {
+      positive: 'Improves reflexes and timing.',
+      negative: 'Playing too long can cause eye strain and reduce focus on studies.',
+    },
   },
   {
     id: 'pacman',
@@ -37,6 +41,10 @@ const QUESTIONS = [
       pros: ['Instantly readable design', 'Endlessly replayable single-screen loop', 'A genuine cultural icon beyond gaming'],
       cons: ['Infamous kill screen at level 256', 'Pattern memorization rewards rote play', 'Original lacks modern accessibility'],
     },
+    impact: {
+      positive: 'Boosts quick decision-making and pattern recognition.',
+      negative: 'Repetitive gameplay may become addictive.',
+    },
   },
   {
     id: 'sanandreas',
@@ -51,6 +59,10 @@ const QUESTIONS = [
       description: "CJ's return to Los Santos — the biggest, boldest PS2-era GTA, with three cities, gang wars, and yes, a jetpack.",
       pros: ['Massive open world for its era', '90s West Coast licensed soundtrack', 'Genuinely systemic RPG mechanics'],
       cons: ['Aging visuals and tank-like controls', '"Follow the damn train, CJ"', 'Some missions are infuriatingly fiddly'],
+    },
+    impact: {
+      positive: 'Encourages exploration and strategy skills.',
+      negative: 'Contains violence and mature content that can negatively influence younger players.',
     },
   },
   // ───── ROUND 2 — INTERMEDIATE ─────
@@ -68,6 +80,10 @@ const QUESTIONS = [
       pros: ['Stellar physics and weighty driving', 'Genuinely complex protagonist', 'Bowling with cousin Roman (when it works)'],
       cons: ['PC port was infamously broken', "Roman won't stop calling", 'Driving feels heavier than fans expected'],
     },
+    impact: {
+      positive: 'Enhances mission planning and reaction speed.',
+      negative: 'Excessive play may increase aggression or unhealthy gaming habits.',
+    },
   },
   {
     id: 'nfs',
@@ -83,6 +99,10 @@ const QUESTIONS = [
       pros: ['Arcade handling that just feels right', 'Iconic police pursuit tension', 'Customization that runs deep'],
       cons: ['Wildly inconsistent across entries', 'Story modes often cringe-inducing', 'Recent reboots have been rough'],
     },
+    impact: {
+      positive: 'Improves hand-eye coordination and reaction time.',
+      negative: 'May encourage risky driving attitudes in some players.',
+    },
   },
   {
     id: 'godofwar',
@@ -97,6 +117,10 @@ const QUESTIONS = [
       description: "Kratos's rage-fueled rampage through Greek mythology — and later a quieter, fatherly turn through the Norse realms.",
       pros: ['Brutal, cinematic combat', 'Sweeping, choir-driven orchestral score', '2018 reboot redefined the entire series'],
       cons: ['Original trilogy violence is excessive', 'Puzzle pacing can drag', 'Kratos was kind of a jerk for years'],
+    },
+    impact: {
+      positive: 'Builds problem-solving and combat strategy skills.',
+      negative: 'Its intense violence may not be suitable for younger audiences.',
     },
   },
   // ───── ROUND 3 — HARD ─────
@@ -114,6 +138,10 @@ const QUESTIONS = [
       pros: ['Trade-based social design ahead of its time', 'Hundreds of memorable creature designs', 'Generation-defining chiptune soundtrack'],
       cons: ['Original code is famously buggy (hi, MissingNo.)', 'Grindy late-game leveling', 'Story is paper-thin in early entries'],
     },
+    impact: {
+      positive: 'Encourages strategic thinking and memory skills.',
+      negative: 'Long grinding sessions can become time-consuming.',
+    },
   },
   {
     id: 'vicecity',
@@ -129,6 +157,10 @@ const QUESTIONS = [
       pros: ['Unmatched 80s aesthetic and licensed soundtrack', 'Tight, focused story', 'Ray Liotta as Tommy Vercetti'],
       cons: ['Helicopter missions test marriages', 'Map smaller than San Andreas', 'Combat aging poorly'],
     },
+    impact: {
+      positive: 'Develops open-world navigation and creativity.',
+      negative: 'Includes strong language and criminal themes.',
+    },
   },
   {
     id: 'fifa14',
@@ -143,6 +175,10 @@ const QUESTIONS = [
       description: "The football sim that nailed Pure Shot and Protect the Ball — with a menu soundtrack that became a generation's music discovery engine.",
       pros: ['Best-in-series career mode of its era', 'Tastemaker indie soundtrack', 'Smooth, weighty player movement'],
       cons: ['Ultimate Team monetization creeping in', 'AI defending is exploitable', 'Yearly release fatigue setting in'],
+    },
+    impact: {
+      positive: 'Improves teamwork thinking and sports knowledge.',
+      negative: 'Competitive matches can sometimes lead to frustration or anger.',
     },
   },
 ]
@@ -564,7 +600,15 @@ function App() {
           </section>
 
           {phase === 'reviewing' && (
-            <InfoCard info={currentQ.info} onNext={handleNext} />
+            <>
+              <InfoCard info={currentQ.info} />
+              <LevelImpactPanel
+                round={currentRound}
+                games={roundQuestions}
+                currentIndex={questionIdx}
+                onNext={handleNext}
+              />
+            </>
           )}
         </main>
       )}
@@ -672,7 +716,7 @@ function Hud({ round, questionIdx, totalQ, score, floatScore }) {
   )
 }
 
-function InfoCard({ info, onNext }) {
+function InfoCard({ info }) {
   return (
     <aside className="info-card slide-up">
       <div className="info-sheen" />
@@ -702,6 +746,51 @@ function InfoCard({ info, onNext }) {
           </ul>
         </div>
       </div>
+    </aside>
+  )
+}
+
+function LevelImpactPanel({ round, games, currentIndex, onNext }) {
+  return (
+    <aside className="impact-panel slide-up">
+      <div className="impact-header">
+        <span className={`impact-eyebrow impact-${round.color}`}>{round.label}</span>
+        <h2 className="impact-title">Impact on the Player</h2>
+        <p className="impact-sub">How each game in this level can affect you — for better or worse.</p>
+      </div>
+      <ul className="impact-list">
+        {games.map((g, i) => {
+          const isCurrent = i === currentIndex
+          const isLocked = i > currentIndex
+          const classes = [
+            'impact-item',
+            isCurrent && 'impact-item-current',
+            isLocked && 'impact-item-locked',
+          ].filter(Boolean).join(' ')
+          return (
+            <li key={g.id} className={classes} aria-hidden={isLocked || undefined}>
+              <div className="impact-game">
+                <span className="impact-icon">{isLocked ? '🔒' : g.info.icon}</span>
+                <div className="impact-game-meta">
+                  <span className="impact-name">{isLocked ? '???' : g.info.title}</span>
+                  {isCurrent && <span className="impact-chip">THIS ROUND</span>}
+                  {isLocked && <span className="impact-chip impact-chip-locked">LOCKED</span>}
+                </div>
+              </div>
+              <div className="impact-rows">
+                <p className="impact-row impact-row-pos">
+                  <span className="bullet bullet-pro">✓</span>
+                  <span>{g.impact.positive}</span>
+                </p>
+                <p className="impact-row impact-row-neg">
+                  <span className="bullet bullet-con">✕</span>
+                  <span>{g.impact.negative}</span>
+                </p>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
       <button className="next-btn" onClick={onNext}>
         CONTINUE <span>→</span>
       </button>
