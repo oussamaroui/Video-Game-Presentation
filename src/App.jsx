@@ -314,9 +314,9 @@ function useAudioEngine(muted) {
   const playCorrect = useCallback(() => {
     const ctx = getCtx()
     const t = ctx.currentTime
-    ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => {
-      playNote(ctx, f, t + i * 0.08, 0.2, 'triangle', 0.22)
-    })
+      ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => {
+        playNote(ctx, f, t + i * 0.08, 0.2, 'triangle', 0.22)
+      })
   }, [getCtx, playNote])
 
   const playWrong = useCallback(() => {
@@ -672,8 +672,12 @@ function IntroScreen({ onStart }) {
         Nine tracks. Three rounds. One legendary score.<br />
         Can you name the game from its theme alone?
       </p>
-      <button className="cta-btn" onClick={onStart}>
+      {/* <button className="cta-btn" onClick={onStart}>
         <span>▶</span> PRESS START
+      </button> */}
+      <button className="cta-btn" onClick={onStart}>
+        <span className="play-icon"></span>
+        PRESS START
       </button>
       <div className="intro-meta">
         <span>🎮 9 QUESTIONS</span>
