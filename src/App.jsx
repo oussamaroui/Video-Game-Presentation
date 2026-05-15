@@ -2,41 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
 // ============================================================================
-// GAME DATA — 9 questions across 3 rounds. Melodies are simple 8-bit
-// approximations played via Web Audio. Each note is [frequency, durationSec].
-// A frequency of 0 = rest.
+// GAME DATA — 9 questions across 3 rounds. Each question loops an mp3 track
+// from /public/musics/ during the 'playing' phase.
 // ============================================================================
-
-const N = {
-  // Octave 4
-  C4: 261.63, Cs4: 277.18, D4: 293.66, Ds4: 311.13, E4: 329.63, F4: 349.23,
-  Fs4: 369.99, G4: 392.00, Gs4: 415.30, A4: 440.00, As4: 466.16, B4: 493.88,
-  // Octave 5
-  C5: 523.25, Cs5: 554.37, D5: 587.33, Ds5: 622.25, E5: 659.25, F5: 698.46,
-  Fs5: 739.99, G5: 783.99, Gs5: 830.61, A5: 880.00, As5: 932.33, B5: 987.77,
-  // Octave 6
-  C6: 1046.50, D6: 1174.66, E6: 1318.51,
-  // Low
-  A3: 220.00, B3: 246.94, G3: 196.00, E3: 164.81, D3: 146.83, C3: 130.81,
-  REST: 0,
-}
-
-const Q = (s) => 0.18 * s // beat helper
 
 const QUESTIONS = [
   // ───── ROUND 1 — BEGINNER ─────
   {
     id: 'mario',
     difficulty: 'beginner',
-    waveType: 'square',
-    melody: [
-      [N.E5, Q(1)], [N.E5, Q(1)], [N.REST, Q(1)], [N.E5, Q(1)],
-      [N.REST, Q(1)], [N.C5, Q(1)], [N.E5, Q(1)], [N.REST, Q(1)],
-      [N.G5, Q(2)], [N.REST, Q(2)], [N.G4, Q(2)], [N.REST, Q(2)],
-      [N.C5, Q(2)], [N.REST, Q(1)], [N.G4, Q(2)], [N.REST, Q(1)],
-      [N.E4, Q(2)], [N.REST, Q(1)], [N.A4, Q(1)], [N.B4, Q(1)],
-      [N.As4, Q(1)], [N.A4, Q(2)],
-    ],
+    audioSrc: '/musics/super-mario.mp3',
     options: ['Super Mario Bros', 'Sonic the Hedgehog', 'Mega Man'],
     correctIndex: 0,
     info: {
@@ -49,175 +24,125 @@ const QUESTIONS = [
     },
   },
   {
-    id: 'tetris',
+    id: 'pacman',
     difficulty: 'beginner',
-    waveType: 'square',
-    melody: [
-      [N.E5, Q(2)], [N.B4, Q(1)], [N.C5, Q(1)], [N.D5, Q(2)],
-      [N.C5, Q(1)], [N.B4, Q(1)], [N.A4, Q(2)], [N.A4, Q(1)],
-      [N.C5, Q(1)], [N.E5, Q(2)], [N.D5, Q(1)], [N.C5, Q(1)],
-      [N.B4, Q(3)], [N.C5, Q(1)], [N.D5, Q(2)], [N.E5, Q(2)],
-      [N.C5, Q(2)], [N.A4, Q(2)], [N.A4, Q(2)], [N.REST, Q(2)],
-    ],
-    options: ['Pac-Man', 'Tetris', 'Donkey Kong'],
-    correctIndex: 1,
+    audioSrc: '/musics/pacman.mp3',
+    options: ['Donkey Kong', 'Galaga', 'Pac-Man'],
+    correctIndex: 2,
     info: {
-      title: 'Tetris',
-      year: '1984 • Alexey Pajitnov',
-      icon: '🟦',
-      description: 'A puzzle of falling tetrominoes from Soviet computer scientist Alexey Pajitnov — pure, perfect game design.',
-      pros: ['Instantly learnable, infinitely deep', 'Hypnotic Korobeiniki theme', 'Works on literally any platform'],
-      cons: ['Eventually mathematically unwinnable', 'Can induce the "Tetris effect"', 'Story? What story.'],
+      title: 'Pac-Man',
+      year: '1980 • Namco',
+      icon: '🟡',
+      description: 'The dot-munching maze chase that broke arcades, mainstreamed gaming, and gave us a yellow circle more recognizable than most world leaders.',
+      pros: ['Instantly readable design', 'Endlessly replayable single-screen loop', 'A genuine cultural icon beyond gaming'],
+      cons: ['Infamous kill screen at level 256', 'Pattern memorization rewards rote play', 'Original lacks modern accessibility'],
     },
   },
   {
-    id: 'zelda',
+    id: 'sanandreas',
     difficulty: 'beginner',
-    waveType: 'triangle',
-    melody: [
-      [N.A4, Q(3)], [N.D5, Q(1)], [N.A4, Q(3)], [N.D5, Q(1)],
-      [N.A4, Q(1)], [N.D5, Q(1)], [N.E5, Q(1)], [N.F5, Q(1)],
-      [N.G5, Q(3)], [N.A5, Q(1)], [N.G5, Q(2)], [N.E5, Q(1)],
-      [N.D5, Q(1)], [N.E5, Q(2)], [N.D5, Q(2)],
-    ],
-    options: ['The Legend of Zelda', 'Final Fantasy', 'Castlevania'],
-    correctIndex: 0,
+    audioSrc: '/musics/san-andreas.mp3',
+    options: ['GTA: Vice City', 'GTA: San Andreas', 'GTA IV'],
+    correctIndex: 1,
     info: {
-      title: 'The Legend of Zelda',
-      year: '1986 • Nintendo',
-      icon: '⚔️',
-      description: "Link's first adventure across Hyrule established open-world exploration in console gaming and gave us one of music's most enduring fanfares.",
-      pros: ['Pioneered the action-adventure genre', 'Soaring, heroic main theme', 'Real sense of discovery'],
-      cons: ['Dungeons can be cryptic without a guide', 'Combat feels stiff today', 'Sparse narrative'],
+      title: 'Grand Theft Auto: San Andreas',
+      year: '2004 • Rockstar Games',
+      icon: '🚲',
+      description: "CJ's return to Los Santos — the biggest, boldest PS2-era GTA, with three cities, gang wars, and yes, a jetpack.",
+      pros: ['Massive open world for its era', '90s West Coast licensed soundtrack', 'Genuinely systemic RPG mechanics'],
+      cons: ['Aging visuals and tank-like controls', '"Follow the damn train, CJ"', 'Some missions are infuriatingly fiddly'],
     },
   },
   // ───── ROUND 2 — INTERMEDIATE ─────
   {
-    id: 'undertale',
+    id: 'gta4',
     difficulty: 'intermediate',
-    waveType: 'sawtooth',
-    melody: [
-      [N.D4, Q(1)], [N.D4, Q(1)], [N.D5, Q(2)], [N.A4, Q(2)],
-      [N.REST, Q(1)], [N.Gs4, Q(2)], [N.REST, Q(1)], [N.G4, Q(2)],
-      [N.F4, Q(2)], [N.D4, Q(1)], [N.F4, Q(1)], [N.G4, Q(1)],
-      [N.C4, Q(1)], [N.C4, Q(1)], [N.D5, Q(2)], [N.A4, Q(2)],
-      [N.REST, Q(1)], [N.Gs4, Q(2)], [N.G4, Q(2)], [N.F4, Q(2)],
-      [N.D4, Q(1)], [N.F4, Q(1)], [N.G4, Q(1)],
-    ],
-    options: ['Hollow Knight', 'Undertale', 'Cuphead'],
-    correctIndex: 1,
-    info: {
-      title: 'Undertale',
-      year: '2015 • Toby Fox',
-      icon: '❤️',
-      description: 'A subversive RPG where you can befriend every monster instead of killing them — and the game remembers.',
-      pros: ['Genre-bending bullet-hell combat', 'Iconic, meme-defining soundtrack', 'Multiple endings with real weight'],
-      cons: ['Pixel art may put some off', 'Pacifist run requires patience', 'Massive fandom can spoil discovery'],
-    },
-  },
-  {
-    id: 'hollowknight',
-    difficulty: 'intermediate',
-    waveType: 'triangle',
-    melody: [
-      [N.A4, Q(3)], [N.C5, Q(1)], [N.E5, Q(2)], [N.A5, Q(2)],
-      [N.G5, Q(2)], [N.E5, Q(2)], [N.C5, Q(2)], [N.A4, Q(2)],
-      [N.D5, Q(3)], [N.F5, Q(1)], [N.A5, Q(2)], [N.G5, Q(2)],
-      [N.E5, Q(2)], [N.D5, Q(2)], [N.C5, Q(4)],
-    ],
-    options: ['Stardew Valley', 'Ori and the Blind Forest', 'Hollow Knight'],
-    correctIndex: 2,
-    info: {
-      title: 'Hollow Knight',
-      year: '2017 • Team Cherry',
-      icon: '🦋',
-      description: 'A hauntingly beautiful 2D metroidvania set in the ruins of the bug kingdom of Hallownest.',
-      pros: ['Gorgeous hand-drawn art', 'Tight, punishing combat', 'Vast interconnected world'],
-      cons: ['Sparse map and signposting', 'Difficulty spikes hard at endgame', 'Silksong wait has been... long'],
-    },
-  },
-  {
-    id: 'celeste',
-    difficulty: 'intermediate',
-    waveType: 'sine',
-    melody: [
-      [N.E5, Q(1)], [N.G5, Q(1)], [N.B5, Q(2)], [N.A5, Q(1)],
-      [N.G5, Q(1)], [N.E5, Q(2)], [N.D5, Q(1)], [N.E5, Q(1)],
-      [N.G5, Q(2)], [N.B5, Q(2)], [N.C6, Q(1)], [N.B5, Q(1)],
-      [N.G5, Q(2)], [N.A5, Q(2)], [N.E5, Q(3)],
-    ],
-    options: ['Celeste', 'Spiritfarer', 'Gris'],
+    audioSrc: '/musics/gta4.mp3',
+    options: ['GTA IV', 'GTA: Vice City', 'GTA: San Andreas'],
     correctIndex: 0,
     info: {
-      title: 'Celeste',
-      year: '2018 • Maddy Makes Games',
-      icon: '🏔️',
-      description: 'A precision platformer about climbing a mountain — and confronting your own anxiety along the way.',
-      pros: ['Razor-tight controls', 'Genuinely moving narrative', 'Best-in-class assist mode'],
-      cons: ['Brutally difficult B-sides', 'Story can feel heavy-handed', 'Short main campaign'],
+      title: 'Grand Theft Auto IV',
+      year: '2008 • Rockstar Games',
+      icon: '🗽',
+      description: "Niko Bellic chasing the American Dream through Liberty City — GTA's grittiest, most cinematic entry.",
+      pros: ['Stellar physics and weighty driving', 'Genuinely complex protagonist', 'Bowling with cousin Roman (when it works)'],
+      cons: ['PC port was infamously broken', "Roman won't stop calling", 'Driving feels heavier than fans expected'],
+    },
+  },
+  {
+    id: 'nfs',
+    difficulty: 'intermediate',
+    audioSrc: '/musics/need-for-speed.mp3',
+    options: ['Burnout', 'Need for Speed', 'Forza Horizon'],
+    correctIndex: 1,
+    info: {
+      title: 'Need for Speed',
+      year: '1994–present • EA',
+      icon: '🏎️',
+      description: 'Three decades of neon street racing, cop chases, and a soundtrack that taught millions of teenagers what drum & bass is.',
+      pros: ['Arcade handling that just feels right', 'Iconic police pursuit tension', 'Customization that runs deep'],
+      cons: ['Wildly inconsistent across entries', 'Story modes often cringe-inducing', 'Recent reboots have been rough'],
+    },
+  },
+  {
+    id: 'godofwar',
+    difficulty: 'intermediate',
+    audioSrc: '/musics/god-of-war.mp3',
+    options: ['God of War', 'Devil May Cry', 'Bayonetta'],
+    correctIndex: 0,
+    info: {
+      title: 'God of War',
+      year: '2005 • Santa Monica Studio',
+      icon: '🪓',
+      description: "Kratos's rage-fueled rampage through Greek mythology — and later a quieter, fatherly turn through the Norse realms.",
+      pros: ['Brutal, cinematic combat', 'Sweeping, choir-driven orchestral score', '2018 reboot redefined the entire series'],
+      cons: ['Original trilogy violence is excessive', 'Puzzle pacing can drag', 'Kratos was kind of a jerk for years'],
     },
   },
   // ───── ROUND 3 — HARD ─────
   {
-    id: 'hades',
+    id: 'pokemon',
     difficulty: 'hard',
-    waveType: 'sawtooth',
-    melody: [
-      [N.D4, Q(1)], [N.A4, Q(1)], [N.F5, Q(2)], [N.E5, Q(1)],
-      [N.D5, Q(1)], [N.A4, Q(2)], [N.F4, Q(1)], [N.A4, Q(1)],
-      [N.D5, Q(2)], [N.C5, Q(1)], [N.As4, Q(1)], [N.A4, Q(2)],
-      [N.G4, Q(2)], [N.F4, Q(2)], [N.E4, Q(2)], [N.D4, Q(4)],
-    ],
-    options: ['Hades', 'Dead Cells', 'Returnal'],
-    correctIndex: 0,
+    audioSrc: '/musics/pokemon.mp3',
+    options: ['Digimon', 'Pokémon', 'Yo-Kai Watch'],
+    correctIndex: 1,
     info: {
-      title: 'Hades',
-      year: '2020 • Supergiant Games',
-      icon: '🔥',
-      description: "Zagreus's roguelike rebellion against his father — every death advances the story. Greek myth has never sounded this good.",
-      pros: ['Story progresses through failure', 'Stunning art direction', 'Voice acting and music are S-tier'],
-      cons: ['Combat loop can wear thin', 'Story locks behind many runs', 'Late-game grind for true ending'],
+      title: 'Pokémon Red & Blue',
+      year: '1996 • Game Freak',
+      icon: '⚡',
+      description: "Gotta catch 'em all — the Game Boy RPG that turned one designer's bug-collecting hobby into a global phenomenon.",
+      pros: ['Trade-based social design ahead of its time', 'Hundreds of memorable creature designs', 'Generation-defining chiptune soundtrack'],
+      cons: ['Original code is famously buggy (hi, MissingNo.)', 'Grindy late-game leveling', 'Story is paper-thin in early entries'],
     },
   },
   {
-    id: 'outerwilds',
+    id: 'vicecity',
     difficulty: 'hard',
-    waveType: 'sine',
-    melody: [
-      [N.C4, Q(2)], [N.E4, Q(2)], [N.G4, Q(2)], [N.C5, Q(2)],
-      [N.B4, Q(2)], [N.G4, Q(2)], [N.E4, Q(2)], [N.C4, Q(2)],
-      [N.D4, Q(2)], [N.F4, Q(2)], [N.A4, Q(2)], [N.D5, Q(2)],
-      [N.C5, Q(3)], [N.A4, Q(1)], [N.G4, Q(4)],
-    ],
-    options: ['No Man\'s Sky', 'Outer Wilds', 'Subnautica'],
-    correctIndex: 1,
+    audioSrc: '/musics/vice-city.mp3',
+    options: ['GTA: San Andreas', 'GTA IV', 'GTA: Vice City'],
+    correctIndex: 2,
     info: {
-      title: 'Outer Wilds',
-      year: '2019 • Mobius Digital',
-      icon: '🪐',
-      description: 'A 22-minute solar system stuck in a time loop, and a banjo. One of the most singular games ever made.',
-      pros: ['Knowledge is the only progression', 'Wistful campfire-folk soundtrack', 'Unforgettable ending'],
-      cons: ['You can only experience it fresh once', 'Pilots may suffer motion sickness', 'Hands-off design loses some players'],
+      title: 'Grand Theft Auto: Vice City',
+      year: '2002 • Rockstar Games',
+      icon: '🌴',
+      description: "Tommy Vercetti's neon-drenched rise through 1986 Vice City — GTA at its most stylish and most quotable.",
+      pros: ['Unmatched 80s aesthetic and licensed soundtrack', 'Tight, focused story', 'Ray Liotta as Tommy Vercetti'],
+      cons: ['Helicopter missions test marriages', 'Map smaller than San Andreas', 'Combat aging poorly'],
     },
   },
   {
-    id: 'journey',
+    id: 'fifa14',
     difficulty: 'hard',
-    waveType: 'sine',
-    melody: [
-      [N.A4, Q(3)], [N.C5, Q(1)], [N.E5, Q(2)], [N.A5, Q(2)],
-      [N.G5, Q(2)], [N.E5, Q(2)], [N.D5, Q(2)], [N.C5, Q(2)],
-      [N.B4, Q(2)], [N.A4, Q(4)], [N.G4, Q(2)], [N.A4, Q(4)],
-    ],
-    options: ['Abzû', 'Journey', 'Sky: Children of the Light'],
+    audioSrc: '/musics/fifa-14.mp3',
+    options: ['PES 2014', 'FIFA 14', 'Football Manager 2014'],
     correctIndex: 1,
     info: {
-      title: 'Journey',
-      year: '2012 • thatgamecompany',
-      icon: '🏜️',
-      description: 'A wordless pilgrimage through sun-baked dunes to a distant mountain, with a single anonymous companion.',
-      pros: ['Austin Wintory\'s Grammy-nominated score', 'Two-hour emotional masterpiece', 'Anonymous co-op done right'],
-      cons: ['Very short for the price', 'No replayability beyond mood', 'Limited interactivity by design'],
+      title: 'FIFA 14',
+      year: '2013 • EA Sports',
+      icon: '⚽',
+      description: "The football sim that nailed Pure Shot and Protect the Ball — with a menu soundtrack that became a generation's music discovery engine.",
+      pros: ['Best-in-series career mode of its era', 'Tastemaker indie soundtrack', 'Smooth, weighty player movement'],
+      cons: ['Ultimate Team monetization creeping in', 'AI defending is exploitable', 'Yearly release fatigue setting in'],
     },
   },
 ]
@@ -235,14 +160,20 @@ const QUESTIONS_BY_DIFFICULTY = {
 }
 
 // ============================================================================
-// AUDIO ENGINE — synthesizes melodies and sound effects via Web Audio API.
+// AUDIO ENGINE — plays mp3 tracks via HTMLAudio and synthesizes UI sound
+// effects (correct/wrong/whoosh/fanfare/tick) via the Web Audio API.
 // ============================================================================
+
+const SFX_NOTES = {
+  C5: 523.25, E5: 659.25, G5: 783.99, C6: 1046.5, E6: 1318.51,
+}
 
 function useAudioEngine(muted) {
   const ctxRef = useRef(null)
   const masterRef = useRef(null)
   const activeNodesRef = useRef([])
-  const loopTimerRef = useRef(null)
+  const trackRef = useRef(null)
+  const mutedRef = useRef(muted)
 
   const getCtx = useCallback(() => {
     if (!ctxRef.current) {
@@ -259,15 +190,19 @@ function useAudioEngine(muted) {
   }, [])
 
   useEffect(() => {
+    mutedRef.current = muted
     if (masterRef.current) {
       masterRef.current.gain.value = muted ? 0 : 0.35
+    }
+    if (trackRef.current) {
+      trackRef.current.muted = muted
     }
   }, [muted])
 
   const stopAllNotes = useCallback(() => {
-    if (loopTimerRef.current) {
-      clearTimeout(loopTimerRef.current)
-      loopTimerRef.current = null
+    if (trackRef.current) {
+      try { trackRef.current.pause() } catch (e) { /* noop */ }
+      try { trackRef.current.currentTime = 0 } catch (e) { /* noop */ }
     }
     activeNodesRef.current.forEach(({ osc, gain }) => {
       try {
@@ -296,25 +231,30 @@ function useAudioEngine(muted) {
     activeNodesRef.current.push({ osc, gain: g })
   }, [])
 
-  const playMelody = useCallback((melody, waveType = 'square') => {
+  const playTrack = useCallback((src) => {
     stopAllNotes()
-    const ctx = getCtx()
-    const playOnce = () => {
-      let t = ctx.currentTime + 0.05
-      melody.forEach(([freq, dur]) => {
-        playNote(ctx, freq, t, dur, waveType, 0.16)
-        t += dur
-      })
-      const total = melody.reduce((s, [, d]) => s + d, 0)
-      loopTimerRef.current = setTimeout(playOnce, total * 1000 + 200)
+    if (!trackRef.current) {
+      const el = new Audio()
+      el.loop = true
+      el.volume = 0.6
+      el.preload = 'auto'
+      el.muted = mutedRef.current
+      trackRef.current = el
     }
-    playOnce()
-  }, [getCtx, playNote, stopAllNotes])
+    const el = trackRef.current
+    const absoluteSrc = new URL(src, window.location.href).href
+    if (el.src !== absoluteSrc) {
+      el.src = src
+    }
+    try { el.currentTime = 0 } catch (e) { /* noop */ }
+    const p = el.play()
+    if (p && typeof p.catch === 'function') p.catch(() => { /* autoplay blocked; user gesture pending */ })
+  }, [stopAllNotes])
 
   const playCorrect = useCallback(() => {
     const ctx = getCtx()
     const t = ctx.currentTime
-      ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => {
+      ;[SFX_NOTES.C5, SFX_NOTES.E5, SFX_NOTES.G5, SFX_NOTES.C6].forEach((f, i) => {
         playNote(ctx, f, t + i * 0.08, 0.2, 'triangle', 0.22)
       })
   }, [getCtx, playNote])
@@ -345,7 +285,7 @@ function useAudioEngine(muted) {
   const playFanfare = useCallback(() => {
     const ctx = getCtx()
     const t = ctx.currentTime
-    const seq = [N.C5, N.E5, N.G5, N.C6, N.E6, N.G5, N.C6, N.E6]
+    const seq = [SFX_NOTES.C5, SFX_NOTES.E5, SFX_NOTES.G5, SFX_NOTES.C6, SFX_NOTES.E6, SFX_NOTES.G5, SFX_NOTES.C6, SFX_NOTES.E6]
     seq.forEach((f, i) => playNote(ctx, f, t + i * 0.12, 0.25, 'triangle', 0.22))
   }, [getCtx, playNote])
 
@@ -357,8 +297,8 @@ function useAudioEngine(muted) {
   useEffect(() => () => stopAllNotes(), [stopAllNotes])
 
   return useMemo(
-    () => ({ playMelody, stopAllNotes, playCorrect, playWrong, playWhoosh, playFanfare, playTick }),
-    [playMelody, stopAllNotes, playCorrect, playWrong, playWhoosh, playFanfare, playTick],
+    () => ({ playTrack, stopAllNotes, playCorrect, playWrong, playWhoosh, playFanfare, playTick }),
+    [playTrack, stopAllNotes, playCorrect, playWrong, playWhoosh, playFanfare, playTick],
   )
 }
 
@@ -477,10 +417,10 @@ function App() {
   const currentQ = roundQuestions[questionIdx]
   const totalCorrect = perRound.flat().filter(Boolean).length
 
-  // Start melody when entering 'playing' phase
+  // Start track when entering 'playing' phase
   useEffect(() => {
     if (phase === 'playing' && currentQ) {
-      audio.playMelody(currentQ.melody, currentQ.waveType)
+      audio.playTrack(currentQ.audioSrc)
     }
     return () => audio.stopAllNotes()
   }, [phase, currentQ, audio])
