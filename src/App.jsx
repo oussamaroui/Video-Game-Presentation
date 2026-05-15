@@ -686,6 +686,9 @@ function IntroScreen({ onStart }) {
         <span>•</span>
         <span>🏆 RANK YOURSELF</span>
       </div>
+      <p className="intro-credit">
+        Developed By <span>Oussama Roui</span> &amp; <span>Amine Ait Ahmad</span> • High Tech School
+      </p>
     </div>
   )
 }
