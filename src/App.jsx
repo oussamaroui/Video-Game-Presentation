@@ -663,7 +663,7 @@ function MuteButton({ muted, onToggle }) {
 function IntroScreen({ onStart }) {
   return (
     <div className="intro-screen fade-in">
-      <div className="intro-badge">QUIZ • EST. 2026</div>
+      <div className="intro-badge">QUIZ • SOUND EDITION</div>
       <h1 className="intro-title">
         <span className="grad-text">GUESS THE GAME</span>
         <small>BY SOUND</small>
